@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SpendWise</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">₹</span>
+      <div>
+        <h1>SpendWise</h1>
+        <p>3-tier practice app</p>
+      </div>
+    </div>
+    <div class="status">
+      <span id="api-pill" class="pill pill-wait">checking API…</span>
+      <span id="served-by" class="muted"></span>
+    </div>
+  </header>
+
+  <main>
+    <section class="cards" aria-label="Summary">
+      <article class="card">
+        <span class="label">Total spent</span>
+        <strong id="stat-total">–</strong>
+      </article>
+      <article class="card">
+        <span class="label">Transactions</span>
+        <strong id="stat-count">–</strong>
+      </article>
+      <article class="card">
+        <span class="label">Top category</span>
+        <strong id="stat-top">–</strong>
+      </article>
+    </section>
+
+    <section class="grid">
+      <form id="expense-form" class="panel" autocomplete="off">
+        <h2>Add expense</h2>
+
+        <label for="title">Title</label>
+        <input id="title" name="title" maxlength="120" required placeholder="e.g. Auto fare">
+
+        <div class="row">
+          <div>
+            <label for="amount">Amount</label>
+            <input id="amount" name="amount" type="number" min="0.01" step="0.01" required placeholder="0.00">
+          </div>
+          <div>
+            <label for="spent_on">Date</label>
+            <input id="spent_on" name="spent_on" type="date" required>
+          </div>
+        </div>
+
+        <label for="category">Category</label>
+        <select id="category" name="category"></select>
+
+        <p id="form-error" class="error" role="alert" hidden></p>
+        <button type="submit" class="btn">Add expense</button>
+      </form>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Expenses</h2>
+          <select id="filter" aria-label="Filter by category"></select>
+        </div>
+        <ul id="expense-list" class="list"></ul>
+        <p id="empty" class="muted" hidden>No expenses yet. Add your first one.</p>
+      </section>
+    </section>
+
+    <section class="panel">
+      <h2>By category</h2>
+      <div id="breakdown" class="bars"></div>
+    </section>
+  </main>
+
+  <footer>
+    Browser → <b>Nginx</b> (web tier) → <b>Flask API</b> (app tier) → <b>PostgreSQL</b> (data tier)
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
