@@ -14,7 +14,6 @@ data "aws_availability_zones" "available" {
   state = "available"
 }
 
-
 resource "aws_vpc" "main" {
   cidr_block           = var.vpc_cidr
   enable_dns_support   = true
@@ -34,7 +33,6 @@ resource "aws_internet_gateway" "main" {
 }
 
 
-
 resource "aws_subnet" "public" {
   count = length(var.public_subnet_cidrs)
 
@@ -49,7 +47,6 @@ resource "aws_subnet" "public" {
     "kubernetes.io/cluster/${local.cluster_name}" = "shared"
   }
 }
-
 
 
 resource "aws_subnet" "private" {
