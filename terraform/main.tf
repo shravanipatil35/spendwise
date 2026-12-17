@@ -9,17 +9,11 @@ locals {
   )
 }
 
-# --------------------------------
-# DATA SOURCES
-# --------------------------------
 
 data "aws_availability_zones" "available" {
   state = "available"
 }
 
-# --------------------------------
-# VPC
-# --------------------------------
 
 resource "aws_vpc" "main" {
   cidr_block           = var.vpc_cidr
@@ -31,10 +25,6 @@ resource "aws_vpc" "main" {
   }
 }
 
-# --------------------------------
-# INTERNET GATEWAY
-# --------------------------------
-
 resource "aws_internet_gateway" "main" {
   vpc_id = aws_vpc.main.id
 
@@ -43,9 +33,7 @@ resource "aws_internet_gateway" "main" {
   }
 }
 
-# --------------------------------
-# PUBLIC SUBNETS
-# --------------------------------
+
 
 resource "aws_subnet" "public" {
   count = length(var.public_subnet_cidrs)
@@ -62,9 +50,7 @@ resource "aws_subnet" "public" {
   }
 }
 
-# --------------------------------
-# PRIVATE SUBNETS
-# --------------------------------
+
 
 resource "aws_subnet" "private" {
   count = length(var.private_subnet_cidrs)
@@ -80,9 +66,7 @@ resource "aws_subnet" "private" {
   }
 }
 
-# --------------------------------
-# PUBLIC ROUTE TABLE
-# --------------------------------
+
 
 resource "aws_route_table" "public" {
   vpc_id = aws_vpc.main.id
@@ -104,9 +88,6 @@ resource "aws_route_table_association" "public" {
   route_table_id = aws_route_table.public.id
 }
 
-# --------------------------------
-# NAT GATEWAY
-# --------------------------------
 
 resource "aws_eip" "nat" {
   domain = "vpc"
@@ -129,9 +110,6 @@ resource "aws_nat_gateway" "main" {
   }
 }
 
-# --------------------------------
-# PRIVATE ROUTE TABLE
-# --------------------------------
 
 resource "aws_route_table" "private" {
   vpc_id = aws_vpc.main.id
@@ -153,9 +131,7 @@ resource "aws_route_table_association" "private" {
   route_table_id = aws_route_table.private.id
 }
 
-# --------------------------------
-# ECR REPOSITORIES
-# --------------------------------
+
 
 resource "aws_ecr_repository" "backend" {
   name                 = "${local.name}-backend"
@@ -185,9 +161,7 @@ resource "aws_ecr_repository" "frontend" {
   }
 }
 
-# --------------------------------
-# EKS CLUSTER IAM ROLE
-# --------------------------------
+
 
 resource "aws_iam_role" "eks_cluster" {
   name = "${local.name}-eks-cluster-role"
@@ -212,10 +186,6 @@ resource "aws_iam_role_policy_attachment" "eks_cluster_policy" {
 
   policy_arn = "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy"
 }
-
-# --------------------------------
-# EKS CLUSTER
-# --------------------------------
 
 resource "aws_eks_cluster" "main" {
   name     = local.cluster_name
@@ -245,9 +215,6 @@ resource "aws_eks_cluster" "main" {
   }
 }
 
-# --------------------------------
-# EKS NODE IAM ROLE
-# --------------------------------
 
 resource "aws_iam_role" "eks_nodes" {
   name = "${local.name}-eks-node-role"
@@ -285,9 +252,6 @@ resource "aws_iam_role_policy_attachment" "eks_ecr_policy" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
 }
 
-# --------------------------------
-# EKS MANAGED NODE GROUP
-# --------------------------------
 
 resource "aws_eks_node_group" "main" {
   cluster_name    = aws_eks_cluster.main.name
@@ -321,9 +285,6 @@ resource "aws_eks_node_group" "main" {
   }
 }
 
-# --------------------------------
-# RDS SECURITY GROUP
-# --------------------------------
 
 resource "aws_security_group" "database" {
   name        = "${local.name}-database-sg"
@@ -353,9 +314,6 @@ resource "aws_security_group" "database" {
   }
 }
 
-# --------------------------------
-# RDS SUBNET GROUP
-# --------------------------------
 
 resource "aws_db_subnet_group" "main" {
   name       = "${local.name}-db-subnet-group"
@@ -366,9 +324,6 @@ resource "aws_db_subnet_group" "main" {
   }
 }
 
-# --------------------------------
-# RDS POSTGRESQL DATABASE
-# --------------------------------
 
 resource "aws_db_instance" "main" {
   identifier = "${local.name}-database"
