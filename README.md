@@ -1,103 +1,240 @@
-# SpendWise
+# SpendWise – Cloud-Deployed Expense Tracker
 
-A complete 3-tier expense tracker: **Nginx** (web) → **Flask** (app) → **PostgreSQL** (data).
+SpendWise is a three-tier expense tracking application built with Flask, PostgreSQL, and Nginx. It is containerized with Docker and deployed on AWS EKS using Terraform and Jenkins CI/CD.
 
+The project demonstrates the practical implementation of cloud infrastructure, container orchestration, automated deployment, database persistence, and application monitoring.
+
+## Architecture
+
+```text
+                         USER
+                           |
+                           v
+                    AWS Application
+                    Load Balancer
+                           |
+                           v
+                    Kubernetes Ingress
+                           |
+                           v
+                  Frontend Service
+                           |
+                           v
+                    Nginx Container
+                           |
+                      /api requests
+                           |
+                           v
+                   Backend Service
+                           |
+                           v
+                  Flask / Gunicorn
+                           |
+                           v
+                  PostgreSQL on RDS
 ```
-Browser ──► WEB TIER  Nginx :8080  ──/api──►  APP TIER  Flask/gunicorn :5000  ──►  DATA TIER  PostgreSQL :5432
-            serves frontend/                  REST API + metrics                   expenses table
+
+### CI/CD Workflow
+
+```text
+       GitHub Repository
+               |
+               v
+          Jenkins Pipeline
+               |
+        Build Docker Images
+               |
+               v
+          AWS ECR
+               |
+          Push Images
+               |
+               v
+         Amazon EKS
+               |
+       Kubernetes Deployment
+               |
+               v
+        Running Application
 ```
 
-| Tier | Tech | Folder |
-|------|------|--------|
-| Web | Nginx, plain HTML / CSS / JS | `nginx/`, `frontend/` |
-| App | Python 3.12, Flask, SQLAlchemy, gunicorn | `backend/` |
-| Data | PostgreSQL 16 | `db/init.sql` |
+## Technology Stack
 
-## Run all three tiers
+| Category | Technologies |
+|---|---|
+| Frontend | HTML, CSS, JavaScript, Nginx |
+| Backend | Python, Flask, Gunicorn |
+| Database | PostgreSQL, Amazon RDS |
+| Containers | Docker, Docker Compose |
+| Orchestration | Kubernetes, Amazon EKS |
+| Cloud | AWS |
+| Infrastructure as Code | Terraform |
+| Container Registry | Amazon ECR |
+| CI/CD | Jenkins |
+| Monitoring | Prometheus, Grafana |
+| Metrics | Prometheus Client, Kubernetes Metrics Server |
+| Version Control | Git, GitHub |
 
-You need Python 3.12+, PostgreSQL and Nginx installed on your machine.
+## Application Features
 
-**1. Database**
+- Add and manage expense records.
+- View expense summaries.
+- Filter expenses by category.
+- Store expense data in PostgreSQL.
+- Separate frontend, backend, and database tiers.
+- Health and readiness API endpoints.
+- Prometheus metrics endpoint for application monitoring.
+
+## AWS Infrastructure
+
+The infrastructure is provisioned using Terraform.
+
+Resources include:
+
+- VPC and networking components.
+- Public and private subnets.
+- Internet Gateway and NAT Gateway.
+- Security Groups.
+- Amazon EKS cluster and managed node group.
+- Amazon ECR repositories.
+- Amazon RDS PostgreSQL database.
+- S3 bucket for Terraform remote state.
+- Application Load Balancer through AWS Load Balancer Controller.
+
+**AWS Region:** `ap-south-1`
+
+## Docker
+
+The frontend and backend are packaged as separate Docker images.
+
+Docker Compose is used for local multi-container development.
+
+The images are pushed to Amazon ECR and used by Kubernetes deployments.
+
+## Kubernetes and Amazon EKS
+
+The application runs on Amazon EKS.
+
+Kubernetes resources include:
+
+- Namespace
+- Deployments
+- Pods
+- Services
+- ConfigMaps
+- Secrets
+- Ingress
+
+The frontend and backend communicate through Kubernetes Services. The frontend is exposed through an AWS Application Load Balancer.
+
+PostgreSQL runs on Amazon RDS, outside the Kubernetes cluster.
+
+## Jenkins CI/CD Pipeline
+
+A Jenkins pipeline automates the application deployment process.
+
+Pipeline stages:
+
+1. Checkout source code from GitHub.
+2. Build backend Docker image.
+3. Build frontend Docker image.
+4. Verify the generated images.
+5. Authenticate with Amazon ECR.
+6. Push images to ECR.
+7. Configure Kubernetes access.
+8. Apply Kubernetes configuration.
+9. Deploy updated application images to EKS.
+10. Verify frontend and backend rollout status.
+
+Database credentials are retrieved from AWS Secrets Manager and provided to Kubernetes through a Secret.
+
+## Monitoring with Prometheus and Grafana
+
+Prometheus collects application metrics from the backend `/metrics` endpoint.
+
+Grafana is connected to Prometheus to visualize application performance.
+
+The monitoring setup includes:
+
+- HTTP request metrics.
+- Backend health status.
+- Total expenses created.
+- Request latency (95th percentile).
+
+Kubernetes Metrics Server is also installed for resource usage monitoring.
+
+## Running Locally
+
+### Prerequisites
+
+- Docker
+- Docker Compose
+- Git
+
+### Clone the repository
 
 ```bash
-sudo -u postgres psql -c "CREATE USER spendwise WITH PASSWORD 'change-me';"
-sudo -u postgres psql -c "CREATE DATABASE spendwise OWNER spendwise;"
-PGPASSWORD=change-me psql -h localhost -U spendwise -d spendwise -f db/init.sql   # optional sample data
+git clone https://github.com/shravanipatil35/spendwise.git
+cd spendwise
 ```
 
-**2. Backend** (terminal 1)
+### Configure environment
+
+Use `.env.example` as a reference and create your local environment configuration.
+
+### Start the application
 
 ```bash
-cd backend
-pip install -r requirements.txt
-DB_HOST=localhost DB_NAME=spendwise DB_USER=spendwise DB_PASSWORD=change-me \
-  gunicorn --bind 127.0.0.1:5000 --workers 1 --threads 4 "app:create_app()"
+docker compose up -d --build
 ```
 
-**3. Web tier** (terminal 2, from the project root)
+Access the application:
+
+```text
+http://localhost:8080
+```
+
+Stop the containers:
 
 ```bash
-nginx -p "$PWD" -c nginx/nginx.conf
+docker compose down
 ```
 
-Open **http://localhost:8080**.
+## Project Structure
 
-### Quick try without PostgreSQL or Nginx
-
-Flask can use a SQLite file and serve the UI itself:
-
-```bash
-cd backend
-pip install -r requirements.txt
-DATABASE_URL=sqlite:///dev.db FRONTEND_DIR=../frontend python -m flask --app "app:create_app()" run --port 5000
-# open http://localhost:5000
-```
-
-### Tests (no database needed)
-
-```bash
-cd backend && pip install -r requirements-dev.txt && python -m pytest -q
-```
-
-## Configuration
-
-Environment variables only. See `.env.example`.
-
-| Variable | Default | Meaning |
-|----------|---------|---------|
-| `DB_HOST` `DB_PORT` `DB_NAME` `DB_USER` `DB_PASSWORD` | localhost / 5432 / spendwise / spendwise / change-me | PostgreSQL connection |
-| `DATABASE_URL` | unset | Full SQLAlchemy URL, overrides the `DB_*` variables |
-| `APP_ENV`, `APP_VERSION` | local, dev | Labels shown in the UI header |
-| `LOG_LEVEL` | INFO | Python log level (logs go to stdout) |
-| `FRONTEND_DIR` | unset | Quick-try mode only: serve the UI from Flask |
-
-The API creates its table on startup and keeps retrying for about a minute if the database is not up yet. Keep gunicorn at one worker, because the Prometheus counters are kept in memory per process.
-
-## API
-
-| Method | Path | Purpose |
-|--------|------|---------|
-| GET | `/api/health` | Liveness: process is up, never touches the DB |
-| GET | `/api/ready` | Readiness: can reach the DB, otherwise 503 |
-| GET | `/api/info` | Hostname, version, environment |
-| GET | `/api/categories` | Allowed categories |
-| GET | `/api/expenses?category=Food` | List, newest first, max 500 |
-| POST | `/api/expenses` | Create `{title, amount, category, spent_on}` |
-| DELETE | `/api/expenses/<id>` | Delete |
-| GET | `/api/summary` | Total, count, totals per category |
-| GET | `/metrics` | Prometheus metrics (not proxied by Nginx) |
-
-## Project layout
-
-```
+```text
 spendwise/
-├── nginx/nginx.conf         web tier: static files + /api reverse proxy
-├── frontend/                index.html, style.css, app.js
 ├── backend/
-│   ├── app.py               the whole API
-│   ├── tests/test_app.py    17 unit tests
+│   ├── app.py
+│   ├── tests/
 │   ├── requirements.txt
 │   └── requirements-dev.txt
-├── db/init.sql              schema + sample data
-└── .env.example
+├── frontend/
+├── nginx/
+│   └── nginx.conf
+├── db/
+│   └── init.sql
+├── terraform/
+├── compose.yaml
+├── .env.example
+└── README.md
 ```
+
+## Learning Outcomes
+
+Through this project, I gained practical experience with:
+
+- Building and running multi-container applications.
+- Creating and managing AWS infrastructure using Terraform.
+- Deploying containerized applications on Kubernetes and Amazon EKS.
+- Configuring networking and application access through an AWS Load Balancer.
+- Automating Docker image builds and deployments using Jenkins.
+- Managing container images with Amazon ECR.
+- Connecting applications to PostgreSQL on Amazon RDS.
+- Managing application configuration and database credentials.
+- Collecting application metrics with Prometheus.
+- Creating monitoring dashboards using Grafana.
+
+## Repository
+
+GitHub: https://github.com/shravanipatil35/spendwise
