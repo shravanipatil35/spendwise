@@ -45,5 +45,19 @@ pipeline {
                 }
             }
         }
+
+        stage('Push Images to ECR') {
+    steps {
+        sh '''
+            ECR=528314240329.dkr.ecr.ap-south-1.amazonaws.com
+
+            docker tag spendwise-backend:test $ECR/spendwise-dev-backend:v1
+            docker tag spendwise-frontend:test $ECR/spendwise-dev-frontend:v1
+
+            docker push $ECR/spendwise-dev-backend:v1
+            docker push $ECR/spendwise-dev-frontend:v1
+        '''
+    }
+}
     }
 }
