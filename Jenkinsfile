@@ -2,19 +2,20 @@ pipeline {
     agent any
 
     stages {
-        stage('Checkout') {
+        stage('Build Backend Image') {
             steps {
-                git branch: 'main',
-                    url: 'https://github.com/shravanipatil35/spendwise.git'
+                sh '''
+                    docker build \
+                      -t spendwise-backend:test \
+                      -f backend/Dockerfile \
+                      backend
+                '''
             }
         }
 
-        stage('Verify Repository') {
+        stage('Verify Image') {
             steps {
-                sh '''
-                    echo "Repository cloned successfully"
-                    ls -la
-                '''
+                sh 'docker images spendwise-backend'
             }
         }
     }
