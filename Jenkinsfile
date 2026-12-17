@@ -104,18 +104,26 @@ pipeline {
         }
 
         stage('Deploy to EKS') {
-    steps {
-        sh '''
-            kubectl apply -f k8s/backend-service.yaml
-            kubectl apply -f k8s/backend-deployment.yaml
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'aws-credentials',
+                    usernameVariable: 'AWS_ACCESS_KEY_ID',
+                    passwordVariable: 'AWS_SECRET_ACCESS_KEY'
+                )]) {
+                    sh '''
+                        export AWS_DEFAULT_REGION=ap-south-1
 
-            kubectl apply -f k8s/frontend-service.yaml
-            kubectl apply -f k8s/frontend-deployment.yaml
+                        kubectl apply -f k8s/backend-service.yaml
+                        kubectl apply -f k8s/backend-deployment.yaml
 
-            kubectl rollout status deployment/backend -n spendwise --timeout=180s
-            kubectl rollout status deployment/frontend -n spendwise --timeout=180s
-        '''
-    }
-}
+                        kubectl apply -f k8s/frontend-service.yaml
+                        kubectl apply -f k8s/frontend-deployment.yaml
+
+                        kubectl rollout status deployment/backend -n spendwise --timeout=180s
+                        kubectl rollout status deployment/frontend -n spendwise --timeout=180s
+                    '''
+                }
+            }
+        }
     }
 }
